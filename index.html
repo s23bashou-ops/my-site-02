@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 核心知識視覺化百科 | Personal AI Wiki</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap');
+        
+        /* 定義主題變數 */
+        :root {
+            --bg-page: #f8fafc;
+            --bg-header: rgba(255, 255, 255, 0.85);
+            --bg-sidebar: rgba(255, 255, 255, 0.95);
+            --bg-card: #ffffff;
+            --bg-detail: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border-ui: rgba(226, 232, 240, 0.8);
+            --card-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.05);
+            --item-hover-bg: #f1f5f9;
+            --input-bg: rgba(255, 255, 255, 0.5);
+        }
+
+        /* 深色主題變數 */
+        body.dark {
+            --bg-page: #0f172a;
+            --bg-header: rgba(15, 23, 42, 0.9);
+            --bg-sidebar: rgba(30, 41, 59, 0.98);
+            --bg-card: #1e293b;
+            --bg-detail: #1e293b;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --border-ui: rgba(51, 65, 85, 0.8);
+            --card-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.4);
+            --item-hover-bg: #334155;
+            --input-bg: rgba(30, 41, 59, 0.8);
+        }
+
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: var(--bg-page);
+            color: var(--text-main);
+            transition: background-color 0.4s ease, color 0.4s ease;
+            scroll-behavior: smooth;
+        }
+
+        /* 增強卡片轉場與分裂浮動感 */
+        .card-transition {
+            background-color: var(--bg-card);
+            border-color: var(--border-ui);
+            transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            position: relative;
+        }
+        .card-transition:hover {
+            transform: translateY(-12px) scale(1.02);
+            /* 多層投影營造分裂浮動感 */
+            box-shadow: 
+                0 30px 60px -15px rgba(79, 70, 229, 0.15),
+                0 10px 20px -5px rgba(0, 0, 0, 0.1),
+                0 0 0 1px rgba(79, 70, 229, 0.1);
+            border-color: rgba(79, 70, 229, 0.3);
+        }
+        .card-transition:active {
+            transform: translateY(-8px) scale(0.98);
+            transition: all 0.1s ease;
+        }
+
+        .glass-morphism {
+            background: var(--bg-header);
+            backdrop-filter: blur(15px);
+            border-bottom: 1px solid var(--border-ui);
+        }
+        
+        .sidebar-glass {
+            background: var(--bg-sidebar);
+            backdrop-filter: blur(15px);
+            border-right: 1px solid var(--border-ui);
+            position: fixed;
+            left: 0;
+            top: 88px;
+            height: calc(100vh - 88px);
+            width: 15px;
+            transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease;
+            overflow-x: hidden;
+            opacity: 0;
+            z-index: 45;
+        }
+        .sidebar-glass:hover {
+            width: 288px;
+            opacity: 1;
+            padding: 1.5rem;
+            box-shadow: 15px 0 40px rgba(0,0,0,0.1);
+        }
+
+        .floating-btn {
+            position: fixed;
+            right: 2rem;
+            width: 64px;
+            height: 64px;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 60;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .map-trigger-btn { bottom: 2rem; background: #4f46e5; box-shadow: 0 10px 25px rgba(79, 70, 229, 0.3); }
+        .pdf-trigger-btn { bottom: 7rem; background: #ef4444; box-shadow: 0 10px 25px rgba(239, 68, 68, 0.3); }
+        
+        .floating-btn:hover { 
+            transform: scale(1.15) rotate(10deg); 
+            filter: brightness(1.1); 
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+        }
+        
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .hidden-view { display: none; }
+        
+        .detail-content-box {
+            background: var(--bg-detail);
+            border-radius: 3.5rem;
+            box-shadow: var(--card-shadow);
+            border: 1px solid var(--border-ui);
+        }
+
+        .sidebar-scroll::-webkit-scrollbar { width: 4px; }
+        .sidebar-scroll::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
+        
+        .filter-chip {
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            cursor: pointer;
+            white-space: nowrap;
+            border: 1px solid var(--border-ui);
+            background: var(--bg-card);
+            color: var(--text-muted);
+        }
+        .filter-chip:hover {
+            transform: translateY(-2px);
+            border-color: #4f46e5;
+            color: #4f46e5;
+        }
+        .filter-chip.active {
+            background-color: #4f46e5;
+            color: white !important;
+            border-color: #4f46e5;
+            transform: scale(1.1) translateY(-2px);
+            box-shadow: 0 12px 24px -8px rgba(79, 70, 229, 0.5);
+            z-index: 10;
+        }
+
+        .progression-step {
+            position: relative;
+            padding-left: 2rem;
+            border-left: 2px solid var(--border-ui);
+            padding-bottom: 1.5rem;
+        }
+        .progression-step::before {
+            content: '';
+            position: absolute;
+            left: -7px;
+            top: 0;
+            width: 12px;
+            height: 12px;
+            background: #4f46e5;
+            border-radius: 50%;
+            box-shadow: 0 0 10px rgba(79, 70, 229, 0.3);
+        }
+
+        .category-section {
+            border-radius: 3rem;
+            padding: 2.5rem;
+            margin-bottom: 4rem;
+            border: 1px solid var(--border-ui);
+            transition: all 0.4s ease;
+        }
+        .category-section:hover {
+            box-shadow: inset 0 0 40px rgba(255, 255, 255, 0.05);
+        }
+
+        /* 主題切換按鈕專屬樣式 */
+        .theme-toggle-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg-page);
+            border: 1px solid var(--border-ui);
+            color: var(--text-main);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .theme-toggle-btn:hover {
+            transform: rotate(15deg) scale(1.1);
+            background: var(--item-hover-bg);
+        }
+        .theme-toggle-btn i {
+            font-size: 1.2rem;
+            transition: transform 0.5s ease;
+        }
+        body.dark .theme-toggle-btn i {
+            transform: rotate(360deg);
+        }
+
+        /* 強制更新 Tailwind 類別的動態適應，修復文字辨識度 */
+        .text-slate-950, .text-slate-900, .text-slate-800, .text-slate-700 { color: var(--text-main) !important; }
+        .text-slate-600, .text-slate-500, .text-slate-400 { color: var(--text-muted) !important; }
+        
+        #searchInput {
+            background-color: var(--input-bg);
+            color: var(--text-main);
+        }
+        #searchInput::placeholder {
+            color: var(--text-muted);
+            opacity: 0.7;
+        }
+    </style>
+</head>
+<body class="text-slate-800">
+
+    <header class="glass-morphism sticky top-0 z-50 px-6 py-4">
+        <div class="max-w-[1600px] mx-auto flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div class="flex items-center gap-3 cursor-pointer" onclick="resetToHome()">
+                <div class="bg-indigo-600 text-white p-2 rounded-xl shadow-lg hover:scale-110 transition-transform">
+                    <i class="fas fa-brain text-2xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-black tracking-tight text-slate-900">AI 核心知識百科</h1>
+                    <p class="text-[10px] text-indigo-500 font-black uppercase tracking-[0.2em]">Learning Pathway Dashboard</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-4 flex-1 max-w-2xl">
+                <div class="relative flex-1">
+                    <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                    <input type="text" id="searchInput" placeholder="搜尋術語、比喻或分類..." 
+                        class="w-full pl-12 pr-4 py-3.5 rounded-2xl border border-slate-200 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 transition-all text-sm shadow-inner">
+                </div>
+                <!-- 主題切換按鈕 -->
+                <button class="theme-toggle-btn" onclick="toggleTheme()" title="切換深色/淺色主題">
+                    <i id="themeIcon" class="fas fa-sun"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div class="flex max-w-[1600px] mx-auto relative">
+        <aside class="hidden lg:block sidebar-glass sidebar-scroll overflow-y-auto">
+            <div class="mb-8">
+                <h3 class="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-4 whitespace-nowrap px-2">快速索引目錄</h3>
+                <nav id="sidebarNav" class="space-y-6"></nav>
+            </div>
+        </aside>
+
+        <main class="flex-1 px-6 lg:px-12 py-10 min-h-[75vh]">
+            
+            <div id="homeHero" class="text-center mb-12">
+                <h2 class="text-4xl font-black text-slate-900 mb-4 tracking-tight">探索 AI 知識宇宙</h2>
+                <p class="text-slate-500 max-w-xl mx-auto italic mb-10">「由簡入繁，讓技術名詞不再是阻礙。」</p>
+                
+                <div class="flex flex-wrap justify-center gap-3 mb-10" id="categoryFilters">
+                    <button onclick="setCategoryFilter('all')" class="filter-chip active px-6 py-2.5 rounded-full text-xs font-bold shadow-sm">全部館藏</button>
+                    <button onclick="setCategoryFilter('核心理論層')" class="filter-chip px-6 py-2.5 rounded-full text-xs font-bold shadow-sm">核心理論</button>
+                    <button onclick="setCategoryFilter('技術應用層')" class="filter-chip px-6 py-2.5 rounded-full text-xs font-bold shadow-sm">技術應用</button>
+                    <button onclick="setCategoryFilter('商業落地層')" class="filter-chip px-6 py-2.5 rounded-full text-xs font-bold shadow-sm">商業落地</button>
+                    <button onclick="setCategoryFilter('風險與邊界')" class="filter-chip px-6 py-2.5 rounded-full text-xs font-bold shadow-sm">風險與邊界</button>
+                    <button onclick="setCategoryFilter('未來與前沿')" class="filter-chip px-6 py-2.5 rounded-full text-xs font-bold shadow-sm">未來前沿</button>
+                    <button onclick="setCategoryFilter('基礎設施與生態')" class="filter-chip px-6 py-2.5 rounded-full text-xs font-bold shadow-sm">基礎設施</button>
+                </div>
+
+                <a href="https://artistic-eustoma-c82.notion.site/AI-2dac20cd9ed980179005cd92e23a96b1" target="_blank" class="inline-flex items-center gap-2 text-indigo-600 font-black text-[10px] uppercase tracking-widest hover:text-indigo-800 transition-colors group">
+                    訪問 Notion 原型百科 <i class="fas fa-external-link-alt group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform"></i>
+                </a>
+            </div>
+
+            <!-- 分類集合牆 -->
+            <section id="mainArchiveView" class="animate-fade-in">
+                <div id="wikiGroupsContainer" class="space-y-16"></div>
+            </section>
+
+            <!-- 細節視圖 -->
+            <section id="detailView" class="hidden-view animate-fade-in max-w-5xl mx-auto">
+                <nav class="mb-10 text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
+                    <span class="cursor-pointer hover:text-indigo-600 transition-colors" onclick="resetToHome()">Home</span>
+                    <i class="fas fa-chevron-right text-[8px]"></i>
+                    <span id="breadcrumbCategory" class="text-slate-500">Category</span>
+                    <i class="fas fa-chevron-right text-[8px]"></i>
+                    <span class="text-indigo-600" id="breadcrumbTitle">Title</span>
+                </nav>
+                <div id="detailContent" class="detail-content-box p-8 md:p-20 overflow-hidden"></div>
+                <div class="mt-12 text-center">
+                    <button onclick="resetToHome()" class="px-10 py-4 rounded-3xl bg-slate-900 text-white font-black text-[10px] uppercase tracking-widest hover:bg-indigo-600 hover:scale-105 transition-all shadow-xl">返回知識大廳</button>
+                </div>
+            </section>
+
+            <!-- 地圖與 PDF 視圖 -->
+            <section id="mapView" class="hidden-view animate-fade-in max-w-6xl mx-auto">
+                <div class="mb-8 flex items-center justify-between">
+                    <h2 class="text-3xl font-black text-slate-900 tracking-tight">AI 核心知識地圖</h2>
+                    <button onclick="resetToHome()" class="px-6 py-2 rounded-xl bg-slate-200 text-slate-700 font-bold text-xs hover:bg-indigo-600 hover:text-white transition-all">收起地圖</button>
+                </div>
+                <div class="viewer-container text-center">
+                    <!-- 已更正為相對路徑 -->
+                    <img src="AI核心知識地圖.png" class="w-full h-auto rounded-xl shadow-2xl" onerror="handleImageError(this, 'imageErrorMsg')">
+                </div>
+                <div id="imageErrorMsg" class="hidden mt-8 p-12 bg-red-50 rounded-3xl text-center text-red-800 font-bold">無法讀取地圖檔案</div>
+            </section>
+            
+            <section id="pdfView" class="hidden-view animate-fade-in max-w-6xl mx-auto">
+                <div class="mb-8 flex items-center justify-between">
+                    <h2 class="text-3xl font-black text-slate-900 tracking-tight">結構化 AI 知識系統</h2>
+                    <button onclick="resetToHome()" class="px-6 py-2 rounded-xl bg-slate-200 text-slate-700 font-bold text-xs hover:bg-red-600 hover:text-white transition-all">關閉文件</button>
+                </div>
+                <div class="viewer-container" style="height: 80vh;">
+                    <!-- 已更正為相對路徑 -->
+                    <iframe src="結構化_AI_知識系統.pdf" class="w-full h-full rounded-xl" frameborder="0"></iframe>
+                </div>
+            </section>
+
+            <div id="noResults" class="hidden text-center py-40">
+                <i class="fas fa-search-minus text-6xl text-slate-200 mb-6"></i>
+                <p class="text-slate-400 text-xl font-medium">找不到相關內容</p>
+                <button onclick="resetToHome()" class="mt-6 text-indigo-600 font-bold border-b-2 border-indigo-100 hover:border-indigo-600 transition-all">重置搜尋</button>
+            </div>
+        </main>
+    </div>
+
+    <!-- 浮動按鈕 -->
+    <div class="pdf-trigger-btn floating-btn shadow-xl" onclick="showView('pdf')" title="開啟 PDF"><i class="fas fa-file-pdf text-2xl"></i></div>
+    <div class="map-trigger-btn floating-btn shadow-xl" onclick="showView('map')" title="查看地圖"><i class="fas fa-map text-2xl"></i></div>
+
+    <script>
+        // --- 核心資料庫 ---
+        const wikiData = [
+            { 
+                id: "genai", title: "Generative AI", icon: "fa-wand-magic-sparkles", fullName: "生成式人工智慧 (Generative AI)", category: "核心理論層", 
+                difficulty: 1, newbieStart: "直接使用 ChatGPT。嘗試輸入『請幫我寫一份求職信』，感受 AI 是如何從無到有『生』出內容。",
+                progression: ["了解預測下一個字 (Next Token) 的機率原理", "學會撰寫具有角色、任務、格式的結構化 Prompt", "探索 DALL-E 或 Midjourney 的圖像生成邏輯", "研究如何將 GenAI 串接到自動化工作流"],
+                commBridge: { 
+                    simple: "像一位博覽群書的『研發廚師』。你給他口味（關鍵字），他能為你現場研發出一道全新的料理，而不是從現有的菜單裡點菜。", 
+                    pro: "基於深度學習模型（如 Transformer），通過學習數據分布規律，在潛在空間進行採樣以生成全新內容的技術。" 
+                },
+                summary: "能像人類一樣『創造』出新文字、圖片、影音的 AI 技術。",
+                lifeExample: "ChatGPT 寫報告、Sora 拍逼真影片。", contrast: "普通 AI 像『判別題』（這是貓嗎？）；生成式 AI 像『創作題』（畫一隻貓）。"
+            },
+            { 
+                id: "llm", title: "LLM", icon: "fa-comments", fullName: "大型語言模型", category: "核心理論層", 
+                difficulty: 2, newbieStart: "把長篇文章丟給 Claude，請它抓重點，這能讓你瞬間明白它理解語言的能力。",
+                progression: ["理解 Token 限制與上下文視窗", "評測不同模型 (GPT-4 vs Claude-3) 的能力", "控制模型說話的口吻與專業深度", "實作多步推理技巧"],
+                commBridge: { 
+                    simple: "一個讀過人類歷史所有書的『超級圖書館員』。他不只知道答案在哪，還學會了人類講話的語氣跟邏輯。", 
+                    pro: "在海量文本上預訓練的深度學習神經網路，旨在通過極大化序列概率來模擬、理解人類語言的複雜規律。" 
+                },
+                summary: "讀過海量資料後，能理解與預測人類語言的超級 AI 大腦。"
+            },
+            { 
+                id: "transformer", title: "Transformer", icon: "fa-microchip", fullName: "Transformer (AI 腦袋結構)", category: "核心理論層", 
+                difficulty: 4, newbieStart: "先理解『注意力機制』如何讓電腦一次看懂整句話，而不是一個字一個字讀。",
+                progression: ["理解 Self-Attention 的矩陣運算", "研究 Encoder 與 Decoder 的角色", "調整參數規模與模型層數關係", "研究注意力機制的可解釋性"],
+                commBridge: { 
+                    simple: "一種『同步閱讀法』。讓電腦在看一本書時，能同時連結第一章跟最後一章的重點，不會因為書太厚就遺忘內容。", 
+                    pro: "一種基於 Self-Attention 機制的並行運算架構，解決了舊技術無法處理長文本依賴與運算緩慢的痛點。" 
+                },
+                summary: "現代最強 AI（如 GPT 系列）背後共用的核心腦袋結構。"
+            },
+            { 
+                id: "emergent-abilities", title: "Emergent Abilities", icon: "fa-bolt", fullName: "湧現能力 (Emergent Abilities)", category: "核心理論層", 
+                difficulty: 4, newbieStart: "查閱 Scaling Laws 資料，看看當模型變大時，哪些原本不會的技能突然『長出來』了。",
+                commBridge: { 
+                    simple: "像小孩原本只會認字，當學會的單字量到臨界點，某天他突然聽得懂大人的『諷刺語』了，智慧突然躍遷。", 
+                    pro: "當神經網絡規模達到特定臨界點時，模型突然展現出在較小規模時完全不存在的複雜推理能力。" 
+                },
+                summary: "當 AI 模型大到一個程度後，突然學會原本沒教它的高階邏輯技能。"
+            },
+            { 
+                id: "tokens", title: "Tokens", icon: "fa-cubes", fullName: "標記 (AI 閱讀單位)", category: "核心理論層", 
+                difficulty: 2, newbieStart: "在 OpenAI Tokenizer 貼一段話。看它如何把句子拆成一塊塊積木碎片。",
+                commBridge: { 
+                    simple: "AI 世界裡的『文字碎積木』。一句話被拆成碎塊，AI 透過拼湊積木的機率來決定下一句話要講什麼。", 
+                    pro: "自然語言處理中的基本語義單元。是文字被轉化為數學向量之前的分段結果。" 
+                },
+                summary: "AI 閱讀和計算文字時所使用的最小計量單位。"
+            },
+
+            // --- 技術應用層 ---
+            { 
+                id: "ai-agents", title: "AI Agents", icon: "fa-robot", fullName: "AI 智能體", category: "技術應用層", 
+                difficulty: 4, newbieStart: "去試試看 GPTs。給它搜尋權限，讓它幫你『研究資料並寫一份分析報告』。",
+                commBridge: { 
+                    simple: "不只會聊天，還會自己動手做事的『虛擬員工』。他會主動思考要拿什麼工具、怎麼執行任務。", 
+                    pro: "整合大型語言模型作為核心推理引擎，輔以規劃模組、記憶系統與外部工具接口的自主運算實體。" 
+                },
+                summary: "具備自主思考、規劃並能操作外部工具執行任務的 AI 實體。"
+            },
+            { 
+                id: "rag", title: "RAG", icon: "fa-book-open", fullName: "檢索增強生成 (RAG)", category: "技術應用層", 
+                difficulty: 3, newbieStart: "使用 NotebookLM。上傳 PDF 檔案並詢問內容，這就是 RAG 的入門體驗。",
+                commBridge: { 
+                    simple: "讓 AI 參加『開卷考試』。給它一本最新的參考書，確保它看著書上的標準答案回答你，最準確、不胡扯。", 
+                    pro: "將外部私有知識轉化為向量進行動態檢索，並將結果作為 Context 餵給 LLM，以降低幻覺發生率。" 
+                },
+                summary: "讓 AI 先翻閱特定的檔案找答案，再根據內容生成回答的技術。"
+            },
+            { 
+                id: "multimodality", title: "Multimodality", icon: "fa-eye", fullName: "多模態 (全感官 AI)", category: "技術應用層", 
+                difficulty: 3, newbieStart: "使用 GPT-4o 拍照問問題。例如拍冰箱照片，問 AI 可以做什麼料理。",
+                commBridge: { 
+                    simple: "以前的 AI 像是只有聽覺的收音機，現在則像是具備全感官的人類，能看圖、聽聲、讀文字並同時理解。", 
+                    pro: "整合不同類型的數據（如圖像、音頻、文本）於統一語義空間，實現跨媒介的信息理解與生成。" 
+                },
+                summary: "讓 AI 同時具備看圖、聽聲音、讀文字並進行整合思考的能力。"
+            },
+            { 
+                id: "prompt-engineering", title: "Prompt Engineering", icon: "fa-terminal", fullName: "提示工程", category: "技術應用層", 
+                difficulty: 2, newbieStart: "指令最後加一句：『請一步步思考』。觀察邏輯問題的回答正確率是否有提升。",
+                commBridge: { 
+                    simple: "跟 AI 溝通的技術。好的指令就像精確的地圖導航，給它清楚的路標，它就能準確帶你到達目的地。", 
+                    pro: "透過對輸入文本的結構優化與上下文注入，在不修改模型參數的前提下激發模型特定能力。" 
+                },
+                summary: "透過精心設計的輸入話術，讓 AI 產出更精準回答的技術。"
+            },
+            { id: "fine-tuning", title: "Fine-tuning", icon: "fa-sliders", fullName: "模型微調", category: "技術應用層", summary: "用專門資料對 AI 進行二次特訓，使其在特定領域變專業。", commBridge: { simple: "像把大學生送去職業特訓班三個月，學會我們公司的專業黑話與公文格式。" }},
+            { id: "rlhf", title: "RLHF", icon: "fa-thumbs-up", fullName: "人類回饋強化學習 (RLHF)", category: "技術應用層", summary: "透過人類評分，教 AI 什麼是正確、安全且有禮貌的回答。" },
+
+            // --- 商業落地層 ---
+            { 
+                id: "implementation", title: "Implementation", icon: "fa-check-double", fullName: "落地與部署", category: "商業落地層", 
+                difficulty: 4, newbieStart: "當你的 AI 工具不只在對話框跑，而是讓客戶在你的 APP 裡用到，就叫做落地。",
+                commBridge: { 
+                    simple: "新研發的跑車從實驗室正式開到台北街頭。要面對行人跟真實天氣，確保能安全載客。", 
+                    pro: "將 AI 實驗原型轉化為高可用、安全性監控與效能優化的生產環境軟體服務過程。" 
+                },
+                summary: "將 AI 概念從實驗室搬到真實商業場景中穩定運行的完整過程。"
+            },
+            { id: "poc", title: "PoC", icon: "fa-vial", fullName: "概念驗證 (PoC)", category: "商業落地層", summary: "投入大錢前，先做小實驗證明點子行得通。" },
+            { id: "mvp", title: "MVP", icon: "fa-rocket", fullName: "最小可行性產品 (MVP)", category: "商業落地層", summary: "先推出具備核心功能的簡易版本，看市場反應再改進。", commBridge: { simple: "先做一個有四個輪子能動的板車，而不是等豪華按摩椅研發完再賣車。" }},
+            { id: "roi", title: "ROI", icon: "fa-chart-line", fullName: "投資報酬率 (ROI)", category: "商業落地層", summary: "衡量投資 AI 之後，換回來的商業價值是否划算的數據指標。" },
+            { id: "kpi", title: "KPI", icon: "fa-bullseye", fullName: "關鍵績效指標 (KPI)", category: "商業落地層", summary: "量化看 AI 表現有沒有達標（如省下多少人力成本）。" },
+            { id: "eta", title: "ETA", icon: "fa-clock", fullName: "預計交付時間 (ETA)", category: "商業落地層", summary: "專案中各個關鍵開發步驟預計完成的日期。" },
+
+            // --- 風險與邊界 ---
+            { 
+                id: "hallucination", title: "Hallucination", icon: "fa-ghost", fullName: "AI 幻覺", category: "風險與邊界", 
+                difficulty: 3, newbieStart: "故意問 AI 一個不存在的人物。看它如何編出充滿細節的故事。",
+                commBridge: { 
+                    simple: "愛面子的小天才。不知道答案時不會說不知道，而是憑印象編一個超有道理的假故事騙你。", 
+                    pro: "自迴歸模型在預測概率分布時，產生的與事實不符或不連貫的虛假語義內容。" 
+                },
+                summary: "AI 雖然看起來很自信，但其實在編造錯誤資訊、胡言亂語的現象。"
+            },
+            { id: "data-bias", title: "Data Bias", icon: "fa-balance-scale-left", fullName: "數據偏見", category: "風險與邊界", summary: "如果書上說醫生是男的，AI 畫圖就永遠畫男醫生。反映數據中的不公平性。" },
+            { id: "jailbreaking", title: "Jailbreaking", icon: "fa-user-ninja", fullName: "越獄攻擊", category: "風險與邊界", summary: "透過特殊話術騙過 AI 安全防線，讓它執行危險任務的行為。" },
+
+            // --- 未來與基礎 ---
+            { id: "agi", title: "AGI", icon: "fa-brain", fullName: "通用人工智慧 (AGI)", category: "未來與前沿", summary: "具備跟人類同等智慧、甚至更強的全能 AI。" },
+            { id: "singularity", title: "Singularity", icon: "fa-infinity", fullName: "技術奇點", category: "未來與前沿", summary: "AI 進化快到人類完全無法預測、跟不上的那一刻。" },
+            { id: "gpu", title: "GPU / TPU", icon: "fa-server", fullName: "算力晶片 (GPU/TPU)", category: "基礎設施與生態", summary: "支撐 AI 進行超大量平行運算的心臟設備。" },
+            { id: "api-economy", title: "API Economy", icon: "fa-plug", fullName: "API 經濟", category: "基礎設施與生態", summary: "像付水費一樣呼叫別人的 AI 能力，不用自己練模型。" }
+        ];
+
+        // --- 邏輯控制 ---
+        let currentCategory = 'all';
+        let isDarkMode = false;
+
+        function toggleTheme() {
+            isDarkMode = !isDarkMode;
+            document.body.classList.toggle('dark', isDarkMode);
+            const themeIcon = document.getElementById('themeIcon');
+            themeIcon.className = isDarkMode ? 'fas fa-moon' : 'fas fa-sun';
+            renderWiki(); // 重新渲染以更新動態背景色
+        }
+
+        function showView(view) {
+            const sections = { 
+                homeHero: document.getElementById('homeHero'),
+                mainArchive: document.getElementById('mainArchiveView'),
+                detail: document.getElementById('detailView'),
+                map: document.getElementById('mapView'),
+                pdf: document.getElementById('pdfView')
+            };
+            Object.keys(sections).forEach(key => { if(sections[key]) sections[key].classList.add('hidden-view'); });
+            
+            if (view === 'detail') { sections.detail.classList.remove('hidden-view'); }
+            else if (view === 'map') { sections.map.classList.remove('hidden-view'); }
+            else if (view === 'pdf') { sections.pdf.classList.remove('hidden-view'); }
+            else { sections.homeHero.classList.remove('hidden-view'); sections.mainArchive.classList.remove('hidden-view'); }
+            
+            window.scrollTo(0, 0);
+        }
+
+        function resetToHome() {
+            currentCategory = 'all';
+            document.getElementById('searchInput').value = '';
+            updateFilterUI();
+            showView('home');
+            renderWiki();
+        }
+
+        function setCategoryFilter(cat) {
+            currentCategory = cat;
+            updateFilterUI();
+            showView('home');
+            renderWiki();
+        }
+
+        function updateFilterUI() {
+            document.querySelectorAll('.filter-chip').forEach(btn => {
+                const btnText = btn.innerText;
+                if (btnText === '全部館藏' && currentCategory === 'all') btn.classList.add('active');
+                else if (btnText.includes(currentCategory.replace('層', ''))) btn.classList.add('active');
+                else btn.classList.remove('active');
+            });
+        }
+
+        function enterDetail(id) {
+            const item = wikiData.find(i => i.id === id);
+            if (!item) return;
+            document.getElementById('breadcrumbCategory').innerText = item.category;
+            document.getElementById('breadcrumbTitle').innerText = item.title;
+            const detailContent = document.getElementById('detailContent');
+            
+            const progressionHtml = (item.progression || []).length > 0 ? `
+                <section class="animate-fade-in" style="animation-delay: 0.15s">
+                    <div class="flex items-center gap-3 mb-8"><div class="h-6 w-1 bg-amber-400 rounded-full"></div><h3 class="text-sm font-black uppercase tracking-[0.3em]" style="color: var(--text-muted)">Progression / 修煉之路</h3></div>
+                    <div class="p-10 rounded-[3rem] border" style="background: var(--item-hover-bg); border-color: var(--border-ui)">
+                        ${item.progression.map((step, idx) => `
+                            <div class="progression-step">
+                                <span class="text-[10px] font-black text-slate-400 block mb-1">階段 ${idx + 1}</span>
+                                <p class="font-bold" style="color: var(--text-main)">${step}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                </section>` : '';
+
+            const startHtml = (item.newbieStart) ? `
+                <section class="animate-fade-in" style="animation-delay: 0.05s">
+                    <div class="flex items-center gap-3 mb-6"><div class="h-6 w-1 bg-indigo-600 rounded-full"></div><h3 class="text-sm font-black uppercase tracking-[0.3em]" style="color: var(--text-muted)">Quick Start / 小白第一步</h3></div>
+                    <div class="bg-indigo-600 p-8 rounded-3xl text-white shadow-xl shadow-indigo-100">
+                        <p class="text-lg font-medium leading-relaxed">${item.newbieStart}</p>
+                    </div>
+                </section>` : '';
+
+            const lifeEx = (item.lifeExample && !item.lifeExample.includes('正在收集')) ? 
+                `<div><h4 class="text-[10px] font-black uppercase tracking-widest mb-4" style="color: var(--text-muted)">實戰場景分析</h4><p class="font-medium leading-relaxed" style="color: var(--text-main)">${item.lifeExample}</p></div>` : '';
+            const contrastEx = (item.contrast && !item.contrast.includes('目前無特殊')) ? 
+                `<div><h4 class="text-[10px] font-black uppercase tracking-widest mb-4" style="color: var(--text-muted)">補充備註</h4><p class="text-sm italic leading-relaxed" style="color: var(--text-muted)">${item.contrast}</p></div>` : '';
+
+            detailContent.innerHTML = `
+                <div class="mb-12">
+                    <div class="flex items-center gap-4 mb-6">
+                        <span class="px-4 py-1 rounded-full bg-indigo-50 text-indigo-600 text-[10px] font-black uppercase tracking-widest">${item.category}</span>
+                        <span class="text-amber-400 text-xs">${'★'.repeat(item.difficulty || 1)}</span>
+                    </div>
+                    <h2 class="text-6xl font-black mb-4 tracking-tighter leading-tight" style="color: var(--text-main)">${item.title}</h2>
+                    <p class="text-xl font-bold opacity-60" style="color: var(--text-muted)">${item.fullName || ''}</p>
+                </div>
+                <div class="space-y-16">
+                    ${startHtml}
+                    <section class="animate-fade-in" style="animation-delay: 0.1s">
+                        <div class="flex items-center gap-3 mb-6"><div class="h-6 w-1 bg-emerald-400 rounded-full"></div><h3 class="text-sm font-black uppercase tracking-[0.3em]" style="color: var(--text-muted)">Communication / 溝通對話橋樑</h3></div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="border-2 p-8 rounded-[2.5rem]" style="background: var(--bg-card); border-color: var(--border-ui)">
+                                <span class="text-[10px] font-black text-emerald-500 block mb-4 uppercase">白話解釋 (給新手)</span>
+                                <p class="font-bold leading-loose italic" style="color: var(--text-main)">「 ${item.commBridge?.simple || item.summary} 」</p>
+                            </div>
+                            <div class="p-8 rounded-[2.5rem] shadow-2xl" style="background: #0f172a">
+                                <span class="text-[10px] font-black text-slate-400 block mb-4 uppercase">專業定義 (給團隊)</span>
+                                <p class="text-indigo-100 text-sm leading-relaxed font-medium">${item.commBridge?.pro || item.summary}</p>
+                            </div>
+                        </div>
+                    </section>
+                    ${progressionHtml}
+                    ${(lifeEx || contrastEx) ? `<section class="animate-fade-in pt-10 border-t flex flex-col md:flex-row gap-12" style="animation-delay: 0.2s; border-color: var(--border-ui)">${lifeEx}${contrastEx}</section>` : ''}
+                </div>
+            `;
+            showView('detail');
+        }
+
+        function getCategorySectionBg(cat) {
+            const alpha = isDarkMode ? 0.08 : 0.04;
+            const bgs = {
+                '核心理論層': `rgba(79, 70, 229, ${alpha})`,
+                '技術應用層': `rgba(16, 185, 129, ${alpha})`,
+                '商業落地層': `rgba(14, 165, 233, ${alpha})`,
+                '風險與邊界': `rgba(244, 63, 94, ${alpha})`,
+                '未來與前沿': `rgba(168, 85, 247, ${alpha})`,
+                '基礎設施與生態': `rgba(245, 158, 11, ${alpha})`
+            };
+            return bgs[cat] || `rgba(255, 255, 255, ${alpha})`;
+        }
+
+        function renderWiki() {
+            const container = document.getElementById('wikiGroupsContainer');
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const categories = ['核心理論層', '技術應用層', '商業落地層', '風險與邊界', '未來與前沿', '基礎設施與生態'];
+            let totalMatchCount = 0;
+            let finalHtml = '';
+
+            categories.forEach(cat => {
+                if (currentCategory !== 'all' && cat !== currentCategory) return;
+                const filteredItems = wikiData.filter(item => {
+                    return item.category === cat && (item.title.toLowerCase().includes(searchTerm) || (item.fullName && item.fullName.toLowerCase().includes(searchTerm)) || (item.summary && item.summary.toLowerCase().includes(searchTerm)));
+                });
+
+                if (filteredItems.length > 0) {
+                    totalMatchCount += filteredItems.length;
+                    finalHtml += `
+                        <div class="category-section animate-fade-in shadow-sm" style="background-color: ${getCategorySectionBg(cat)}">
+                            <div class="flex items-center gap-3 mb-8">
+                                <div class="w-2 h-8 ${getCategoryBulletColor(cat)} rounded-full shadow-inner"></div>
+                                <h3 class="text-2xl font-black tracking-tight" style="color: var(--text-main)">${cat}</h3>
+                                <span class="text-[10px] font-black ml-2 uppercase tracking-[0.2em] border px-3 py-1 rounded-full bg-white/20" style="color: var(--text-muted); border-color: var(--border-ui)">${filteredItems.length} 個記載</span>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
+                                ${filteredItems.map(item => `
+                                    <div class="card-transition p-7 rounded-[2.5rem] border group cursor-pointer flex flex-col justify-between" onclick="enterDetail('${item.id}')">
+                                        <div>
+                                            <div class="flex justify-between items-center mb-5">
+                                                <div class="p-2.5 rounded-xl text-indigo-500 group-hover:bg-indigo-600 group-hover:text-white transition-all shadow-sm" style="background: var(--item-hover-bg)">
+                                                    <i class="fas ${item.icon} text-lg"></i>
+                                                </div>
+                                                <i class="fas fa-arrow-right text-slate-200 group-hover:text-indigo-400 transition-all transform group-hover:translate-x-1"></i>
+                                            </div>
+                                            <h4 class="text-xl font-black group-hover:text-indigo-600 transition-colors mb-1" style="color: var(--text-main)">${item.title}</h4>
+                                            <p class="text-[9px] font-bold uppercase tracking-tighter mb-4" style="color: var(--text-muted)">${item.fullName || ''}</p>
+                                            <p class="text-xs line-clamp-2 leading-relaxed opacity-80 group-hover:opacity-100 transition-opacity" style="color: var(--text-muted)">${item.summary || ''}</p>
+                                        </div>
+                                        <div class="mt-6 pt-4 border-t flex items-center gap-2 text-[8px] font-black text-indigo-500/0 group-hover:text-indigo-500 transition-all uppercase tracking-widest" style="border-color: var(--border-ui)">
+                                            <span>解鎖修煉路徑</span><i class="fas fa-unlock-alt"></i>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>`;
+                }
+            });
+            container.innerHTML = finalHtml;
+            document.getElementById('noResults').classList.toggle('hidden', totalMatchCount > 0);
+        }
+
+        function renderSidebar() {
+            const sidebarNav = document.getElementById('sidebarNav');
+            const categories = ['核心理論層', '技術應用層', '商業落地層', '風險與邊界', '未來與前沿', '基礎設施與生態'];
+            sidebarNav.innerHTML = categories.map(cat => {
+                const items = wikiData.filter(item => item.category === cat);
+                return `
+                    <div class="px-2">
+                        <h4 class="text-[9px] font-black uppercase tracking-[0.2em] mb-3 flex items-center gap-2" style="color: var(--text-main)">
+                            <span class="w-1.5 h-1.5 rounded-full ${getCategoryBulletColor(cat)} shadow-sm"></span>${cat}
+                        </h4>
+                        <ul class="space-y-1 border-l ml-0.5 pl-4" style="border-color: var(--border-ui)">
+                            ${items.map(item => `<li><button onclick="enterDetail('${item.id}')" class="group flex items-center gap-2.5 w-full text-left py-1.5 transition-all" style="color: var(--text-muted)"><i class="fas ${item.icon} text-[10px] opacity-0 group-hover:opacity-100 transition-opacity" style="color: #4f46e5"></i><span class="text-xs font-bold whitespace-nowrap group-hover:text-indigo-600">${item.title}</span></button></li>`).join('')}
+                        </ul>
+                    </div>`;
+            }).join('');
+        }
+
+        function getCategoryBulletColor(cat) { const colors = {'核心理論層': 'bg-indigo-500', '技術應用層': 'bg-emerald-500', '商業落地層': 'bg-blue-500', '風險與邊界': 'bg-red-500', '未來與前沿': 'bg-purple-500', '基礎設施與生態': 'bg-orange-500'}; return colors[cat] || 'bg-slate-400'; }
+        function getCategoryColor(cat) { const colors = {'核心理論層': 'bg-indigo-50 text-indigo-600', '技術應用層': 'bg-emerald-50 text-emerald-600', '商業落地層': 'bg-blue-50 text-blue-600', '風險與邊界': 'bg-red-50 text-red-600', '未來與前沿': 'bg-purple-50 text-purple-600', '基礎設施與生態': 'bg-orange-50 text-orange-600'}; return colors[cat] || 'bg-slate-50 text-slate-600'; }
+        function handleImageError(img, errorId) { document.getElementById(errorId).classList.remove('hidden'); img.classList.add('hidden'); }
+        document.getElementById('searchInput').addEventListener('input', renderWiki);
+        window.onload = () => { renderSidebar(); renderWiki(); showView('home'); };
+    </script>
+</body>
+</html>
